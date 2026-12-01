@@ -112,93 +112,30 @@ public class Main {
                 return buffer.toString();
             }
             else if (c == '\t') {
-                if (!buffer.toString().contains(" ")) {
-                    boolean inputStreamClosed = Completer.commandCompleter(buffer, in);
-                    if (inputStreamClosed) {
-                        return null;
-                    }
-                    continue;
+                List<String> result = Completer.complete(buffer.toString(), currentDirectory);
+                if (result.isEmpty()) {
+                    System.out.print("\u0007");
                 }
-                String[] args = buffer.toString().strip().replaceAll("\\s+", " ").split(" ");
-                if (args.length > 0 && Builtin.getCompletions().containsKey(args[0])) {
-                    String executablePath = Builtin.getCompletions().get(args[0]);
-                    ProcessBuilder pb = new ProcessBuilder();
-                    Map<String, String> env = pb.environment();
-                    env.put("COMP_LINE", buffer.toString());
-                    env.put("COMP_POINT", String.valueOf(buffer.toString().getBytes().length));
-                    if (args.length == 1 ) {
-                        pb.command().add(executablePath);
-                    }
-                    else {
-                        pb.command().add(executablePath);
-
-                        pb.command().add(args[0]);
-                        pb.command().add(args[args.length - 1]);
-                        pb.command().add(args[args.length - 2]);
-                    }
-                    try (Process process = pb.start()) {
-                        BufferedReader readerStd = new BufferedReader(new InputStreamReader(process.getInputStream()));
-                        List<String> completerResults = new ArrayList<>();
-                        String line;
-                        while ((line = readerStd.readLine()) != null) {
-                            completerResults.add(line);
-                        }
-                        if (!completerResults.isEmpty() && !completerResults.getFirst().equals("0") && completerResults.size() == 1) {
-                            String lineToAdd;
-                            if (args.length == 1) {
-                                lineToAdd = completerResults.getFirst();
-                            }
-                            else {
-                                lineToAdd = completerResults.getFirst().substring(args[args.length - 1].length());
-                            }
-                            buffer.append(lineToAdd);
-                            buffer.append(" ");
-                            System.out.print(lineToAdd);
-                            System.out.print(" ");
-                        }
-                        else if (!completerResults.isEmpty() && !completerResults.getFirst().equals("0") && completerResults.size() > 1) {
-                            System.out.print("\u0007");
-                            int cc = in.read();
-                            if (cc == -1) {
-                                return null;
-                            }
-                            if (cc == '\t') {
-                                System.out.println();
-                                for (String temp : completerResults) {
-                                    System.out.print(temp + "  ");
-                                }
-                                System.out.println();
-                                System.out.print("$ " + buffer);
-                            }
-                            else {
-                                in.unread(c);
-                            }
-                        }
-                        else {
-                            System.out.print("\u0007");
-                        }
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
+                else if (result.size() == 1) {
+                    buffer.append(result.getFirst());
+                    System.out.print(result.getFirst());
                 }
                 else {
-                    String[] bufferSplit = buffer.toString().split(" ");
-                    String filePrefix = bufferSplit[bufferSplit.length - 1];
-                    if (filePrefix.isBlank() || bufferSplit.length < 2) {
-                        filePrefix = "";
+                    System.out.print("\u0007");
+                    c = in.read();
+                    if (c == -1) {
+                        return null;
                     }
-                    String fileCompleterResult = Completer.fileCompleter(filePrefix, in, buffer, currentDirectory);
-                    if (fileCompleterResult == null) {
-                        System.out.print("\u0007");
-                        continue;
-                    }
-                    else if (fileCompleterResult.endsWith("/")) {
-                        buffer.append(fileCompleterResult);
-                        System.out.print(fileCompleterResult);
+                    if (c == '\t') {
+                        System.out.println();
+                        for (String temp : result) {
+                            System.out.print(temp + "  ");
+                        }
+                        System.out.println();
+                        System.out.print("$ " + buffer);
                     }
                     else {
-                        buffer.append(fileCompleterResult);
-                        System.out.print(fileCompleterResult);
+                        in.unread(c);
                     }
                 }
             }

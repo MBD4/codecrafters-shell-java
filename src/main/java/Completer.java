@@ -1,79 +1,35 @@
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.PushbackInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
 public class Completer {
 
-    // TODO dont print from this method. the result should be return to main and printed from there
-    public static boolean commandCompleter(StringBuilder buffer, PushbackInputStream in) throws IOException {
-        List<String> externalExecutable;
-        if (buffer.toString().equals("ech")) {
-            buffer.append("o ");
-            System.out.print("o ");
+    public static List<String> complete(String line, Path cwd) {
+        if (line.lastIndexOf(" ") == -1) {
+            return commandCandidates(line);
         }
-        else if (buffer.toString().equals("exi")) {
-            buffer.append("t ");
-            System.out.print("t ");
-        }
-        else if ((externalExecutable = Environment.locateExecutableFileInPATHFromPrefix(buffer.toString())) != null) {
-            if (externalExecutable.size() == 1) {
-                String singleExternalExecutable = externalExecutable.getFirst();
-                buffer.append(singleExternalExecutable).append(" ");
-                System.out.print(singleExternalExecutable + " ");
-                return false;
-            }
-            String currentBuffer = buffer.toString();
-            int longestPrefix = buffer.toString().length();
-            for (int i = 0; i < externalExecutable.getFirst().length(); i++) {
-                if (i < currentBuffer.length()) {
-                    continue;
-                }
-                int copy = i + 1;
-                if (externalExecutable.stream().allMatch(s -> s.startsWith(externalExecutable.getFirst().substring(0, copy)))) {
-                    longestPrefix = i + 1;
-                }
-                else {
-                    break;
-                }
-
-            }
-            if (longestPrefix > currentBuffer.length()) {
-                String commonPrefix = externalExecutable.getFirst().substring(0, longestPrefix);
-                String substring = commonPrefix.substring(buffer.toString().length());
-                buffer.append(substring);
-                System.out.print(substring);
-                return false;
-            }
-            System.out.print("\u0007");
-            int c = in.read();
-            if (c == -1) {
-                return true;
-            }
-            if (c == '\t') {
-                System.out.println();
-                for (String temp : externalExecutable) {
-                    System.out.print(temp + "  ");
-                }
-                System.out.println();
-                System.out.print("$ " + buffer);
-            }
-            else {
-                in.unread(c);
-            }
-
+        String[] args = line.strip().replaceAll("\\s+", " ").split(" ");
+        if(args.length > 0 && Builtin.getCompletions().containsKey(args[0])) {
+            return scriptCandidates(line, cwd, args);
         }
         else {
-            System.out.print("\u0007");
+            String filePrefix = "";
+            if (args.length > 1) {
+                filePrefix = args[args.length - 1];
+            }
+            return fileCompleter(filePrefix, cwd);
         }
-        return false;
     }
 
-    // TODO dont print from this method. the result should be return to main and printed from there
-    public static String fileCompleter(String prefix, PushbackInputStream in, StringBuilder buffer, Path currentDirectory) {
+    private static List<String> fileCompleter(String prefix, Path currentDirectory) {
         try {
             List<String> files;
             String directoryPath;
@@ -85,7 +41,7 @@ public class Completer {
             else if (prefix.contains("/")) {
                 List<String> prefixSplit = new java.util.ArrayList<>(List.of(prefix.split("/")));
                 if (prefixSplit.size() < 2) {
-                    return null;
+                    return List.of();
                 }
                 filePrefix = prefixSplit.removeLast();
                 directoryPath = String.join("/", prefixSplit);
@@ -110,9 +66,12 @@ public class Completer {
                 Optional<String> file = files.stream().findFirst();
                 if (file.isPresent()) {
                     if (file.orElseThrow().endsWith("/")) {
-                        return file.orElseThrow().substring(filePrefix.length());
+                        return List.of(file.orElseThrow().substring(filePrefix.length()));
                     }
-                    return file.orElseThrow().substring(filePrefix.length()) + " ";
+                    return List.of(file.orElseThrow().substring(filePrefix.length()) + " ");
+                }
+                else {
+                    return List.of();
                 }
             }
             else {
@@ -133,30 +92,98 @@ public class Completer {
                 }
                 if (longestPrefix > filePrefix.length()) {
                     String commonPrefix = firstItem.substring(0, longestPrefix);
-                    return commonPrefix.substring(filePrefix.length());
+                    return List.of(commonPrefix.substring(filePrefix.length()));
                 }
-                System.out.print("\u0007");
-                int c = in.read();
-                if (c == -1) {
-                    return "";
-                }
-                if (c == '\t') {
-                    System.out.println();
-                    for (String temp : files) {
-                        System.out.print(temp + "  ");
-                    }
-                    System.out.println();
-                    System.out.print("$ " + buffer);
-                }
-                else {
-                    in.unread(c);
-                }
+                return files;
             }
         }
 
         catch (IOException e) {
             return null;
         }
-        return null;
+    }
+
+    private static List<String> commandCandidates(String line) {
+        List<String> externalExecutable;
+        if (line.equals("ech")) {
+            return List.of("o ");
+        }
+        else if (line.equals("exi")) {
+            return List.of("t ");
+        }
+        else if ((externalExecutable = Environment.locateExecutableFileInPATHFromPrefix(line)) != null) {
+            if (externalExecutable.size() == 1) {
+                String singleExternalExecutable = externalExecutable.getFirst();
+                return List.of(singleExternalExecutable + " ");
+            }
+            int longestPrefix = line.length();
+            for (int i = 0; i < externalExecutable.getFirst().length(); i++) {
+                if (i < line.length()) {
+                    continue;
+                }
+                int copy = i + 1;
+                if (externalExecutable.stream().allMatch(s -> s.startsWith(externalExecutable.getFirst().substring(0, copy)))) {
+                    longestPrefix = i + 1;
+                }
+                else {
+                    break;
+                }
+
+            }
+            if (longestPrefix > line.length()) {
+                String commonPrefix = externalExecutable.getFirst().substring(0, longestPrefix);
+                String substring = commonPrefix.substring(line.length());
+                return List.of(substring);
+            }
+            if (!externalExecutable.isEmpty()) {
+                return externalExecutable;
+            }
+        }
+        return List.of();
+    }
+
+    private static List<String> scriptCandidates(String line, Path cwd, String[] args) {
+        String executablePath = Builtin.getCompletions().get(args[0]);
+        ProcessBuilder pb = new ProcessBuilder();
+        Map<String, String> env = pb.environment();
+        env.put("COMP_LINE", line);
+        env.put("COMP_POINT", String.valueOf(line.getBytes().length));
+        if (args.length == 1 ) {
+            pb.command().add(executablePath);
+        }
+        else {
+            pb.command().add(executablePath);
+
+            pb.command().add(args[0]);
+            pb.command().add(args[args.length - 1]);
+            pb.command().add(args[args.length - 2]);
+        }
+        try (Process process = pb.start()) {
+            BufferedReader readerStd = new BufferedReader(new InputStreamReader(process.getInputStream()));
+            List<String> completerResults = new ArrayList<>();
+            String linePB;
+            while ((linePB = readerStd.readLine()) != null) {
+                completerResults.add(linePB);
+            }
+            if (!completerResults.isEmpty() && !completerResults.getFirst().equals("0") && completerResults.size() == 1) {
+                String lineToAdd;
+                if (args.length == 1) {
+                    lineToAdd = completerResults.getFirst();
+                }
+                else {
+                    lineToAdd = completerResults.getFirst().substring(args[args.length - 1].length());
+                }
+                return List.of(lineToAdd + " ");
+            }
+            else if (!completerResults.isEmpty() && !completerResults.getFirst().equals("0") && completerResults.size() > 0) {
+                return completerResults;
+            }
+            else {
+                return List.of();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return List.of();
     }
 }
