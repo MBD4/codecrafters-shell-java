@@ -108,6 +108,16 @@ public class Builtin {
                 return new Output(currentDirectory, null, null);
             }
         }
+        else if (flag.equals("-r")) {
+            if (input.args().size() < 2) {
+                return new Output(currentDirectory, null, "-r flag should have more args");
+            }
+            else {
+                completions.remove(input.args().get(1));
+                return new Output(currentDirectory, null, null);
+            }
+
+        }
         return new Output(currentDirectory, null, "Error: this line should never be reached");
     }
 
