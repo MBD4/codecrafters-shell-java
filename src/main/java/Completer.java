@@ -75,24 +75,9 @@ public class Completer {
                 }
             }
             else {
-                String firstItem = files.getFirst();
-                int longestPrefix = filePrefix.length();
-                for (int i = 0; i < firstItem.length(); i++) {
-                    if (i < filePrefix.length()) {
-                        continue;
-                    }
-                    int copy = i + 1;
-                    if (files.stream().allMatch(s -> s.startsWith(firstItem.substring(0, copy)))) {
-                        longestPrefix = i + 1;
-                    }
-                    else {
-                        break;
-                    }
-
-                }
-                if (longestPrefix > filePrefix.length()) {
-                    String commonPrefix = firstItem.substring(0, longestPrefix);
-                    return List.of(commonPrefix.substring(filePrefix.length()));
+                String result = lcp(files, filePrefix);
+                if (result != null) {
+                    return List.of(result);
                 }
                 return files;
             }
@@ -101,6 +86,30 @@ public class Completer {
         catch (IOException e) {
             return null;
         }
+    }
+
+    private static String lcp(List<String> list, String line) {
+        int longestPrefix = line.length();
+        for (int i = 0; i < list.getFirst().length(); i++) {
+            if (i < line.length()) {
+                continue;
+            }
+            int copy = i + 1;
+            if (list.stream().allMatch(s -> s.startsWith(list.getFirst().substring(0, copy)))) {
+                longestPrefix = i + 1;
+            }
+            else {
+                break;
+            }
+
+        }
+        if (longestPrefix > line.length()) {
+            String commonPrefix = list.getFirst().substring(0, longestPrefix);
+            return commonPrefix.substring(line.length());
+        }
+
+        return null;
+
     }
 
     private static List<String> commandCandidates(String line) {
@@ -116,26 +125,11 @@ public class Completer {
                 String singleExternalExecutable = externalExecutable.getFirst();
                 return List.of(singleExternalExecutable + " ");
             }
-            int longestPrefix = line.length();
-            for (int i = 0; i < externalExecutable.getFirst().length(); i++) {
-                if (i < line.length()) {
-                    continue;
-                }
-                int copy = i + 1;
-                if (externalExecutable.stream().allMatch(s -> s.startsWith(externalExecutable.getFirst().substring(0, copy)))) {
-                    longestPrefix = i + 1;
-                }
-                else {
-                    break;
-                }
-
+            String result = lcp(externalExecutable, line);
+            if (result != null) {
+                return List.of(result);
             }
-            if (longestPrefix > line.length()) {
-                String commonPrefix = externalExecutable.getFirst().substring(0, longestPrefix);
-                String substring = commonPrefix.substring(line.length());
-                return List.of(substring);
-            }
-            if (!externalExecutable.isEmpty()) {
+            else {
                 return externalExecutable;
             }
         }
