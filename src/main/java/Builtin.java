@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 public class Builtin {
-    private final static List<String> builtins = List.of("exit", "echo", "type", "pwd", "cd", "complete");
+    private final static List<String> builtins = List.of("exit", "echo", "type", "pwd", "cd", "complete", "jobs");
     private static Map<String, String> completions = new HashMap<>();
 
     public static Output executeInput(Input input, Path currentDirectory, Redirect redirect) {
@@ -28,6 +28,9 @@ public class Builtin {
             }
             case "complete" -> {
                 return executeComplete(input, currentDirectory);
+            }
+            case "jobs" -> {
+                return executeJobs(input, currentDirectory);
             }
             default -> {
                 if (Environment.locateExecutableFileInPATH(command) != null) {
@@ -88,37 +91,38 @@ public class Builtin {
 
     private static Output executeComplete(Input input, Path currentDirectory) {
         String flag = input.args().getFirst();
-        if (flag.equals("-p")) {
-            if (input.args().size() < 2) {
-                return new Output(currentDirectory, null, "-p flag should have more args");
+        switch (flag) {
+            case "-p" -> {
+                if (input.args().size() < 2) {
+                    return new Output(currentDirectory, null, "-p flag should have more args");
+                } else if (!completions.containsKey(input.args().get(1))) {
+                    return new Output(currentDirectory, "complete: " + input.args().get(1) + ": no completion specification", null);
+                } else {
+                    return new Output(currentDirectory, "complete -C '" + completions.get(input.args().get(1)) + "' " + input.args().get(1), null);
+                }
             }
-            else if(!completions.containsKey(input.args().get(1))) {
-                return new Output(currentDirectory, "complete: " + input.args().get(1) + ": no completion specification", null);
+            case "-C" -> {
+                if (input.args().size() < 3) {
+                    return new Output(currentDirectory, null, "-C flag should have more args");
+                } else {
+                    completions.put(input.args().get(2), input.args().get(1));
+                    return new Output(currentDirectory, null, null);
+                }
             }
-            else {
-                return new Output(currentDirectory, "complete -C '" + completions.get(input.args().get(1)) + "' " + input.args().get(1), null);
+            case "-r" -> {
+                if (input.args().size() < 2) {
+                    return new Output(currentDirectory, null, "-r flag should have more args");
+                } else {
+                    completions.remove(input.args().get(1));
+                    return new Output(currentDirectory, null, null);
+                }
             }
-        }
-        else if (flag.equals("-C")) {
-            if (input.args().size() < 3) {
-                return new Output(currentDirectory, null, "-C flag should have more args");
-            }
-            else {
-                completions.put(input.args().get(2), input.args().get(1));
-                return new Output(currentDirectory, null, null);
-            }
-        }
-        else if (flag.equals("-r")) {
-            if (input.args().size() < 2) {
-                return new Output(currentDirectory, null, "-r flag should have more args");
-            }
-            else {
-                completions.remove(input.args().get(1));
-                return new Output(currentDirectory, null, null);
-            }
-
         }
         return new Output(currentDirectory, null, "Error: this line should never be reached");
+    }
+
+    private static Output executeJobs(Input input, Path currentDirectory) {
+        return new Output(currentDirectory, null, null);
     }
 
     private static Output executeExecutableFile(Input input, Path currentDirectory, Redirect redirect) {
