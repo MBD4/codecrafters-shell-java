@@ -6,6 +6,8 @@ import java.util.List;
 
 public class Executer {
 
+    private static int jobNumber = 1;
+
     /**
      * Runs the executable command described by the given input in the specified working directory,
      * optionally capturing either standard output or standard error according to the redirect value.
@@ -21,6 +23,15 @@ public class Executer {
         try {
             List<String> pbArgs = new ArrayList<>(input.args());
             pbArgs.addFirst(input.command());
+            if (input.args().getLast().equals("&")) {
+                pbArgs.removeLast();
+                ProcessBuilder pb = new ProcessBuilder(pbArgs);
+                pb.directory(currentDirectory.toFile());
+                Process process = pb.start();
+                long pid = process.pid();
+
+                return new Output(currentDirectory, "[" + jobNumber++ + "] " + pid, null);
+            }
             ProcessBuilder pb = new ProcessBuilder(pbArgs);
             pb.directory(currentDirectory.toFile());
             if (redirect.target() != Redirect.Target.STDERR) {
@@ -69,7 +80,7 @@ public class Executer {
             }
 
         } catch (Exception e) {
-            throw new RuntimeException("this line in Executer should never be reached");
+            throw new RuntimeException("error: " + e.getMessage());
         }
     }
 }
