@@ -27,6 +27,8 @@ public class Executer {
                 pbArgs.removeLast();
                 ProcessBuilder pb = new ProcessBuilder(pbArgs);
                 pb.directory(currentDirectory.toFile());
+                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                 Process process = pb.start();
                 long pid = process.pid();
 
