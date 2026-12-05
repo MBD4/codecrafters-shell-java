@@ -1,13 +1,11 @@
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public class Builtin {
     private final static List<String> builtins = List.of("exit", "echo", "type", "pwd", "cd", "complete", "jobs");
     private static Map<String, String> completions = new HashMap<>();
+    private static List<Job> jobs = new ArrayList<>();
 
     public static Output executeInput(Input input, Path currentDirectory, Redirect redirect) {
         String command = input.command();
@@ -122,7 +120,15 @@ public class Builtin {
     }
 
     private static Output executeJobs(Input input, Path currentDirectory) {
-        return new Output(currentDirectory, null, null);
+        if (jobs.isEmpty()) {
+            return new Output(currentDirectory, null, null);
+        }
+        Job mostRecentJob = jobs.getLast();
+        long pid = mostRecentJob.pid();
+        boolean isRunning = ProcessHandle.of(pid)
+                .map(ProcessHandle::isAlive)
+                .orElse(false);
+        return new Output(currentDirectory, "[" + mostRecentJob.jobNumber() + "]+  Running                 " + mostRecentJob.commandAndArgs(), null);
     }
 
     private static Output executeExecutableFile(Input input, Path currentDirectory, Redirect redirect) {
@@ -135,5 +141,9 @@ public class Builtin {
 
     public static Map<String, String> getCompletions() {
         return completions;
+    }
+
+    public static List<Job> getJobs() {
+        return jobs;
     }
 }

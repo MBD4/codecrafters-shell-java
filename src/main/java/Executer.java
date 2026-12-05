@@ -32,6 +32,7 @@ public class Executer {
                 Process process = pb.start();
                 long pid = process.pid();
 
+                Builtin.getJobs().add(new Job(jobNumber, pid, input.command() + " " + String.join(" ", input.args())));
                 return new Output(currentDirectory, "[" + jobNumber++ + "] " + pid, null);
             }
             ProcessBuilder pb = new ProcessBuilder(pbArgs);
