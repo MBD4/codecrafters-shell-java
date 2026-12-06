@@ -123,12 +123,33 @@ public class Builtin {
         if (jobs.isEmpty()) {
             return new Output(currentDirectory, null, null);
         }
-        Job mostRecentJob = jobs.getLast();
-        long pid = mostRecentJob.pid();
-        boolean isRunning = ProcessHandle.of(pid)
-                .map(ProcessHandle::isAlive)
-                .orElse(false);
-        return new Output(currentDirectory, "[" + mostRecentJob.jobNumber() + "]+  Running                 " + mostRecentJob.commandAndArgs(), null);
+        StringBuilder sb = new StringBuilder();
+        for  (int i = 0; i < jobs.size(); i++) {
+            Job temp = jobs.get(i);
+            long pid = temp.pid();
+            boolean isRunning = ProcessHandle.of(pid)
+                    .map(ProcessHandle::isAlive)
+                    .orElse(false);
+            String state;
+            if (isRunning) {
+                state = "Running";
+            }
+            else {
+                state = "Done    ";
+            }
+            if (i == jobs.size() - 1) {
+                sb.append("[").append(temp.jobNumber()).append("]+  ").append(state).append("                 ").append(temp.commandAndArgs());
+            }
+            else if (i == jobs.size() - 2) {
+                sb.append("[").append(temp.jobNumber()).append("]-  ").append(state).append("                 ").append(temp.commandAndArgs()).append(System.lineSeparator());
+            }
+            else {
+                sb.append("[").append(temp.jobNumber()).append("]   ").append(state).append("                 ").append(temp.commandAndArgs()).append(System.lineSeparator());
+            }
+
+        }
+
+        return new Output(currentDirectory, sb.toString(), null);
     }
 
     private static Output executeExecutableFile(Input input, Path currentDirectory, Redirect redirect) {
