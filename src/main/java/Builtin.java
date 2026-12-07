@@ -191,6 +191,14 @@ public class Builtin {
         return new Output(currentDirectory, sb.toString(), null);
     }
 
+    public static int getNewJobNumber() {
+        return jobs.stream()
+                .map(Job::jobNumber)
+                .max(Integer::compare)
+                .map(max -> max + 1)
+                .orElse(1);
+    }
+
     private static Output executeExecutableFile(Input input, Path currentDirectory, Redirect redirect) {
         return Executer.runExecutableFile(input, currentDirectory, redirect);
     }

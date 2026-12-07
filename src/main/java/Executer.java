@@ -6,8 +6,6 @@ import java.util.List;
 
 public class Executer {
 
-    private static int jobNumber = 1;
-
     /**
      * Runs the executable command described by the given input in the specified working directory,
      * optionally capturing either standard output or standard error according to the redirect value.
@@ -32,8 +30,9 @@ public class Executer {
                 Process process = pb.start();
                 long pid = process.pid();
 
+                int jobNumber = Builtin.getNewJobNumber();
                 Builtin.getJobs().add(new Job(jobNumber, pid, input.command() + " " + String.join(" ", input.args())));
-                return new Output(currentDirectory, "[" + jobNumber++ + "] " + pid, null);
+                return new Output(currentDirectory, "[" + jobNumber + "] " + pid, null);
             }
             ProcessBuilder pb = new ProcessBuilder(pbArgs);
             pb.directory(currentDirectory.toFile());
