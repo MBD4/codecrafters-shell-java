@@ -156,6 +156,41 @@ public class Builtin {
         return new Output(currentDirectory, sb.toString(), null);
     }
 
+    public static Output getDoneJobs(Path currentDirectory) {
+        if (jobs.isEmpty()) {
+            return new Output(currentDirectory, null, null);
+        }
+        StringBuilder sb = new StringBuilder();
+        List<Job> jobsToRemove = new ArrayList<>();
+        for  (int i = 0; i < jobs.size(); i++) {
+            Job temp = jobs.get(i);
+            long pid = temp.pid();
+            boolean isRunning = ProcessHandle.of(pid)
+                    .map(ProcessHandle::isAlive)
+                    .orElse(false);
+            String stringState;
+            String commandArgs = temp.commandAndArgs();
+            if (isRunning) {
+                continue;
+            }
+            stringState = "Done    ";
+            commandArgs = commandArgs.substring(0, commandArgs.length() - 2);
+            jobsToRemove.add(temp);
+            if (i == jobs.size() - 1) {
+                sb.append("[").append(temp.jobNumber()).append("]+  ").append(stringState).append("                 ").append(commandArgs);
+            }
+            else if (i == jobs.size() - 2) {
+                sb.append("[").append(temp.jobNumber()).append("]-  ").append(stringState).append("                 ").append(commandArgs).append(System.lineSeparator());
+            }
+            else {
+                sb.append("[").append(temp.jobNumber()).append("]   ").append(stringState).append("                 ").append(commandArgs).append(System.lineSeparator());
+            }
+
+        }
+        jobs.removeAll(jobsToRemove);
+        return new Output(currentDirectory, sb.toString(), null);
+    }
+
     private static Output executeExecutableFile(Input input, Path currentDirectory, Redirect redirect) {
         return Executer.runExecutableFile(input, currentDirectory, redirect);
     }

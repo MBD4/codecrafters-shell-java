@@ -50,6 +50,10 @@ public class Main {
                     System.out.println((output.stdOut()));
                 }
             }
+            String backgroundJobs = Builtin.getDoneJobs(currentDirectory).stdOut();
+            if (backgroundJobs != null && !backgroundJobs.isBlank()) {
+                System.out.println(backgroundJobs);
+            }
         }
     }
 
